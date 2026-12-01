@@ -3003,7 +3003,7 @@
   <header class="hero">
     <div class="heroTop heroOneLine">
       <div class="titleWrap">
-        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V127 案名第二段後完整複製</span></h1>
+        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V128 點案名複製地址與人名</span></h1>
       </div>
       <div class="toolbar toolbarMain">
         <button type="button" class="btn btnPrimary addObjectBtn" onclick="safeRunTopButton(createBlankCaseAndOpen, '新增案件')">＋ 新增物件</button>
@@ -3839,17 +3839,24 @@ async function copyEditHeaderCode(kind, button){
   }
   return true;
 }
-function caseNameCopyTextV127(name){
+function caseNameCopyTextV128(name){
   const raw = String(name || '').trim();
   if(!raw) return '';
   const delimiters = Array.from(raw.matchAll(/[-－–—]/g));
-  return delimiters.length >= 2 ? raw.slice(delimiters[1].index + delimiters[1][0].length).trim() : raw;
+  for(const delimiter of delimiters){
+    const start = delimiter.index + delimiter[0].length;
+    const next = delimiters.find(item=>item.index > delimiter.index);
+    const segment = raw.slice(start, next ? next.index : raw.length).trim();
+    if(/^.{0,18}(?:路|街|巷|弄|段).{0,8}\d/.test(segment)) return raw.slice(start).trim();
+  }
+  const parts = raw.split(/[-－–—]/).map(part=>part.trim()).filter(Boolean);
+  return parts.length >= 2 ? parts.slice(-2).join('-') : raw;
 }
 async function copyEditHeaderCaseName(button){
   const c = getCase(currentCaseId);
   const liveInput = document.querySelector('#editModalMask .editField[data-key="caseName"]');
   const fullName = String((liveInput && liveInput.value) || (c && c.caseName) || '').trim();
-  const copyText = caseNameCopyTextV127(fullName);
+  const copyText = caseNameCopyTextV128(fullName);
   if(!copyText) return false;
   try{
     await navigator.clipboard.writeText(copyText);
@@ -7804,7 +7811,7 @@ init();
 */
 (function(){
   'use strict';
-  const VERSION = 'V127 案名第二段後完整複製';
+  const VERSION = 'V128 點案名複製地址與人名';
   const AUTO_CLOUD_ENABLED = true;
   window.DCLIP_AUTO_CLOUD_ENABLED = AUTO_CLOUD_ENABLED;
   const MAIN_KEY = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'DCLIP_APP_STATE_V1';
@@ -8097,9 +8104,9 @@ init();
     try{
       document.title = 'D夾｜' + VERSION;
       const currentBadge = document.getElementById('dclipCurrentVersionBadge');
-      if(currentBadge) currentBadge.textContent = 'V127 案名第二段後完整複製';
+      if(currentBadge) currentBadge.textContent = 'V128 點案名複製地址與人名';
       const hint = document.querySelector('.syncHintLine');
-      if(hint) hint.textContent = 'V127：點選輸入視窗上方案名，會完整複製第二個「-」後面的文字，地號中的「-」會保留。';
+      if(hint) hint.textContent = 'V128：點選輸入視窗上方案名，只複製地址或地號開始到人名；地號中的「-」會保留。';
     }catch(_e){}
   }
 
