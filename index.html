@@ -455,6 +455,9 @@
     /* V6 細部調整 */
     .modalHeader h2{line-height:1.25;}
     .editTitleCase{display:block;font-size:20px;font-weight:1000;letter-spacing:1px;}
+    .editTitleCaseCopyBtn{appearance:none;border:0;border-bottom:1px dashed transparent;background:transparent;color:inherit;cursor:pointer;font:inherit;font-weight:1000;line-height:1.25;margin:0;padding:0 2px;text-align:left;}
+    .editTitleCaseCopyBtn:hover,.editTitleCaseCopyBtn:focus-visible{background:#dbeafe;border-bottom-color:#2563eb;border-radius:5px;outline:2px solid #60a5fa;outline-offset:2px;}
+    .editTitleCaseCopyBtn.copied{color:#15803d;background:#dcfce7;border-bottom-color:transparent;border-radius:5px;}
     .editTitleContract{display:block;font-size:13px;font-weight:800;opacity:.92;margin-top:3px;letter-spacing:0;}
     .editTitleMeta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;font-weight:800;opacity:.92;margin-top:3px;letter-spacing:0;}
     .editTitleCopyBtn{appearance:none;border:0;border-bottom:1px dashed currentColor;background:transparent;color:#174ea6;cursor:pointer;font:inherit;font-weight:1000;line-height:1.15;margin:0;padding:0 1px;}
@@ -3000,7 +3003,7 @@
   <header class="hero">
     <div class="heroTop heroOneLine">
       <div class="titleWrap">
-        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V125 更新清單預設顯示未做</span></h1>
+        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V126 點案名複製地址與開發</span></h1>
       </div>
       <div class="toolbar toolbarMain">
         <button type="button" class="btn btnPrimary addObjectBtn" onclick="safeRunTopButton(createBlankCaseAndOpen, '新增案件')">＋ 新增物件</button>
@@ -3836,6 +3839,43 @@ async function copyEditHeaderCode(kind, button){
   }
   return true;
 }
+function caseNameCopyTextV126(name){
+  const raw = String(name || '').trim();
+  if(!raw) return '';
+  const parts = raw.split(/[-－–—]/).map(part=>part.trim()).filter(Boolean);
+  return parts.length >= 2 ? parts.slice(-2).join('-') : raw;
+}
+async function copyEditHeaderCaseName(button){
+  const c = getCase(currentCaseId);
+  const liveInput = document.querySelector('#editModalMask .editField[data-key="caseName"]');
+  const fullName = String((liveInput && liveInput.value) || (c && c.caseName) || '').trim();
+  const copyText = caseNameCopyTextV126(fullName);
+  if(!copyText) return false;
+  try{
+    await navigator.clipboard.writeText(copyText);
+  }catch(_e){
+    const area = document.createElement('textarea');
+    area.value = copyText;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    area.remove();
+    if(!copied){ alert('無法自動複製，請長按或選取案名複製。'); return false; }
+  }
+  if(button){
+    button.classList.add('copied');
+    button.textContent = copyText + ' ✓ 已複製';
+    setTimeout(()=>{
+      if(button && button.isConnected){
+        button.classList.remove('copied');
+        button.textContent = fullName;
+      }
+    }, 1200);
+  }
+  return true;
+}
 function updateEditModalTitle(c){
   const title = document.getElementById('editModalTitle');
   if(!title || !c) return;
@@ -3843,9 +3883,10 @@ function updateEditModalTitle(c){
   const contract = c.contractNo || '—';
   const mainContract = c.mainContractNo || '—';
   const developer = c.business || '—';
+  const caseNameHtml = c.caseName ? `<button type="button" class="editTitleCase editTitleCaseCopyBtn" title="點一下複製地址與開發" onclick="copyEditHeaderCaseName(this)">${esc(caseName)}</button>` : `<span class="editTitleCase">${esc(caseName)}</span>`;
   const contractHtml = c.contractNo ? `<button type="button" class="editTitleCopyBtn" title="點一下複製契約編號" onclick="copyEditHeaderCode('contract',this)">${esc(contract)}</button>` : esc(contract);
   const mainHtml = c.mainContractNo ? `<button type="button" class="editTitleCopyBtn" title="點一下複製跟隨主約" onclick="copyEditHeaderCode('main',this)">${esc(mainContract)}</button>` : esc(mainContract);
-  title.innerHTML = `<span class="editTitleCase">${esc(caseName)}</span><span class="editTitleMeta"><span>契約編號：${contractHtml}</span><span>跟隨主約：${mainHtml}</span><span>開發：${esc(developer)}</span></span>`;
+  title.innerHTML = `${caseNameHtml}<span class="editTitleMeta"><span>契約編號：${contractHtml}</span><span>跟隨主約：${mainHtml}</span><span>開發：${esc(developer)}</span></span>`;
 }
 function updateEditModalTitleFromFieldsV124(c){
   if(!c) c = getCase(currentCaseId);
@@ -7763,7 +7804,7 @@ init();
 */
 (function(){
   'use strict';
-  const VERSION = 'V125 更新清單預設顯示未做';
+  const VERSION = 'V126 點案名複製地址與開發';
   const AUTO_CLOUD_ENABLED = true;
   window.DCLIP_AUTO_CLOUD_ENABLED = AUTO_CLOUD_ENABLED;
   const MAIN_KEY = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'DCLIP_APP_STATE_V1';
@@ -8056,9 +8097,9 @@ init();
     try{
       document.title = 'D夾｜' + VERSION;
       const currentBadge = document.getElementById('dclipCurrentVersionBadge');
-      if(currentBadge) currentBadge.textContent = 'V125 更新清單預設顯示未做';
+      if(currentBadge) currentBadge.textContent = 'V126 點案名複製地址與開發';
       const hint = document.querySelector('.syncHintLine');
-      if(hint) hint.textContent = 'V125：每次打開案件時，更新清單預設選中「未做」，只顯示尚未完成的項目。';
+      if(hint) hint.textContent = 'V126：點選輸入視窗上方案名，會複製案名最後的地址與開發，例如「崇仁街109號-吳佩玲」。';
     }catch(_e){}
   }
 
