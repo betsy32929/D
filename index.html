@@ -3003,7 +3003,7 @@
   <header class="hero">
     <div class="heroTop heroOneLine">
       <div class="titleWrap">
-        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V129 新增改案名動作篩選</span></h1>
+        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V130 調整改案名動作</span></h1>
       </div>
       <div class="toolbar toolbarMain">
         <button type="button" class="btn btnPrimary addObjectBtn" onclick="safeRunTopButton(createBlankCaseAndOpen, '新增案件')">＋ 新增物件</button>
@@ -5816,16 +5816,14 @@ function caseStats(c){
 function setTaskFilter(f){
   currentTaskFilter = (f === 'done' || f === 'pending' || f === 'bottom' || f === 'rename') ? f : 'all';
   if(currentTaskFilter === 'bottom') applyBottomDefaultsV95();
+  if(currentTaskFilter === 'rename') applyRenameDefaultsV130();
   renderTaskTable();
 }
 function taskFilterActiveClass(f){
   return currentTaskFilter === f ? 'active' : '';
 }
 const BOTTOM_PRICE_TASK_IDS_V93 = new Set(['r01','r02','r03','r07','r08','r09','r10','r32','r33','r34','r31']);
-const RENAME_CASE_TASK_IDS_V129 = new Set([
-  'r03','r05','r06','r11','r35','r15','r16','r17','r20','r21','r19',
-  'r18','r22','r23','r24','r25','r26','r27','r28','r29','r30'
-]);
+const RENAME_CASE_TASK_IDS_V130 = new Set(['r03','r11','r35','r15','r17','r29','r30']);
 function applyBottomDefaultsV95(){
   const c = getCase(currentCaseId);
   if(!c) return false;
@@ -5844,9 +5842,27 @@ function applyBottomDefaultsV95(){
   if(changed){ saveState(); renderAll(false); }
   return changed;
 }
+function applyRenameDefaultsV130(){
+  const c = getCase(currentCaseId);
+  if(!c) return false;
+  ensureCaseTasks(c);
+  let changed = false;
+  state.rules.forEach(rule=>{
+    if(RENAME_CASE_TASK_IDS_V130.has(rule.id)) return;
+    const t = c.tasks[rule.id];
+    if(!t || t.assistant || t.done) return;
+    t.assistant = '無';
+    t.done = true;
+    t.override = 'required';
+    touchTask(c, t);
+    changed = true;
+  });
+  if(changed){ saveState(); renderAll(false); }
+  return changed;
+}
 function shouldShowTaskByFilter(status, ruleId){
   if(currentTaskFilter === 'bottom') return BOTTOM_PRICE_TASK_IDS_V93.has(ruleId);
-  if(currentTaskFilter === 'rename') return RENAME_CASE_TASK_IDS_V129.has(ruleId);
+  if(currentTaskFilter === 'rename') return RENAME_CASE_TASK_IDS_V130.has(ruleId);
   if(currentTaskFilter === 'pending') return status === '未做';
   if(currentTaskFilter === 'done') return status === '完成';
   return true;
@@ -7817,7 +7833,7 @@ init();
 */
 (function(){
   'use strict';
-  const VERSION = 'V129 新增改案名動作篩選';
+  const VERSION = 'V130 調整改案名動作';
   const AUTO_CLOUD_ENABLED = true;
   window.DCLIP_AUTO_CLOUD_ENABLED = AUTO_CLOUD_ENABLED;
   const MAIN_KEY = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'DCLIP_APP_STATE_V1';
@@ -8110,9 +8126,9 @@ init();
     try{
       document.title = 'D夾｜' + VERSION;
       const currentBadge = document.getElementById('dclipCurrentVersionBadge');
-      if(currentBadge) currentBadge.textContent = 'V129 新增改案名動作篩選';
+      if(currentBadge) currentBadge.textContent = 'V130 調整改案名動作';
       const hint = document.querySelector('.syncHintLine');
-      if(hint) hint.textContent = 'V129：更新清單的「底價」旁新增「改案名」，點選後只顯示改案名相關的 21 個動作。';
+      if(hint) hint.textContent = 'V130：「改案名」只保留 7 個必填動作，其餘尚未操作的動作自動設為「無／完成」。';
     }catch(_e){}
   }
 
