@@ -3003,7 +3003,7 @@
   <header class="hero">
     <div class="heroTop heroOneLine">
       <div class="titleWrap">
-        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V132 新增銷售中僅延長</span></h1>
+        <h1>D夾 <span id="dclipCurrentVersionBadge" style="font-size:13px;letter-spacing:0;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:999px;padding:3px 8px;vertical-align:middle;">V133 契約紙本複製</span></h1>
       </div>
       <div class="toolbar toolbarMain">
         <button type="button" class="btn btnPrimary addObjectBtn" onclick="safeRunTopButton(createBlankCaseAndOpen, '新增案件')">＋ 新增物件</button>
@@ -3851,6 +3851,29 @@ function caseNameCopyTextV128(name){
   }
   const parts = raw.split(/[-－–—]/).map(part=>part.trim()).filter(Boolean);
   return parts.length >= 2 ? parts.slice(-2).join('-') : raw;
+}
+function paperContractTextV133(name, main){
+  const raw = String(name || '').trim();
+  const district = raw.match(/^([^-－–—]+[區鄉鎮市])\s*[-－–—]/)?.[1]?.trim() || '';
+  const rest = district ? raw.slice(raw.search(/[-－–—]/)+1).trim() : raw;
+  const withoutStaff = rest.replace(/[-－–—]\s*[\p{Script=Han}、，,／/\s]+$/u,'').trim();
+  const location = withoutStaff.split(/(?<!\d)[-－–—]|[-－–—](?!\d)/).pop().trim();
+  const address = location.startsWith(district) ? location : district + location;
+  return [address, String(main || '').trim()].filter(v=>v && !/^[-—]$/.test(v)).join(' ');
+}
+async function copyPaperContractV133(button){
+  const c = getCase(currentCaseId);
+  const read = key => document.querySelector('#editModalMask .editField[data-key="'+key+'"]')?.value ?? c?.[key];
+  const text = paperContractTextV133(read('caseName'), read('mainContractNo'));
+  if(!text) return;
+  try{
+    await navigator.clipboard.writeText(text);
+  }catch{
+    window.prompt('請手動複製契約紙本內容', text);
+    return;
+  }
+  button.textContent = '已複製';
+  setTimeout(()=>{ button.textContent = '複製'; },1200);
 }
 async function copyEditHeaderCaseName(button){
   const c = getCase(currentCaseId);
@@ -5961,7 +5984,7 @@ function renderTaskTable(){
     const rowClass = done ? 'taskRowDone' : '';
     const assistantButtons = taskAssistantButtonsHtml(rule.id, t);
     return `<tr class="${rowClass}">
-      <td style="width:24%;"><div class="taskNamePlain">${esc(rule.name)}</div></td>
+      <td style="width:24%;"><div class="taskNamePlain">${esc(rule.name)}${rule.id === 'r31' ? '<button type="button" style="margin-left:10px;padding:4px 12px;background:#dbeafe;color:#1749aa;border-radius:18px" onclick="copyPaperContractV133(this)">複製</button>' : ''}</div></td>
       <td style="width:22%;"><div class="assistantBtns">${assistantButtons}</div></td>
       <td style="width:32%;"><input class="taskNoteInput" value="${esc(t.note || '')}" placeholder="備註" oninput="setTaskNote('${rule.id}', this.value)"></td>
       <td style="width:10%;"><span class="statusPill ${done?'done':'pending'}">${status}</span></td>
@@ -7853,7 +7876,7 @@ init();
 */
 (function(){
   'use strict';
-  const VERSION = 'V132 新增銷售中僅延長';
+  const VERSION = 'V133 契約紙本複製';
   const AUTO_CLOUD_ENABLED = true;
   window.DCLIP_AUTO_CLOUD_ENABLED = AUTO_CLOUD_ENABLED;
   const MAIN_KEY = (typeof STORAGE_KEY !== 'undefined') ? STORAGE_KEY : 'DCLIP_APP_STATE_V1';
@@ -8146,9 +8169,9 @@ init();
     try{
       document.title = 'D夾｜' + VERSION;
       const currentBadge = document.getElementById('dclipCurrentVersionBadge');
-      if(currentBadge) currentBadge.textContent = 'V132 新增銷售中僅延長';
+      if(currentBadge) currentBadge.textContent = 'V133 契約紙本複製';
       const hint = document.querySelector('.syncHintLine');
-      if(hint) hint.textContent = 'V132：新增「銷售中僅延長」，只保留房管等 8 個必填動作，其餘自動設為「無／完成」。';
+      if(hint) hint.textContent = 'V133：點選「契約紙本」旁的「複製」，即可複製行政區、地址或地號與跟隨主約。';
     }catch(_e){}
   }
 
